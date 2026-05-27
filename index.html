@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>BAC PRO CVPM 2026 - Sprint Final</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #1a1a24;
+            color: #e0e0e6;
+            margin: 0;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        #app-container {
+            background: #252533;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+            width: 100%;
+            max-width: 600px;
+            box-sizing: border-box;
+        }
+        h1 { text-align: center; color: #00ffcc; font-size: 24px; margin-bottom: 5px; }
+        h2 { text-align: center; color: #ff007f; font-size: 18px; margin-top: 0; }
+        .subtitle { text-align: center; color: #aaa; font-size: 14px; margin-bottom: 25px; }
+        .progress-bar {
+            background-color: #3d3d52;
+            border-radius: 8px;
+            height: 12px;
+            width: 100%;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            background-color: #00ffcc;
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        button {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            margin: 8px 0;
+            border-radius: 6px;
+            cursor: pointer;
+            width: 100%;
+            font-size: 15px;
+            font-weight: bold;
+            transition: background 0.2s;
+        }
+        button:hover { background-color: #2980b9; }
+        .subject-btn { background-color: #44445c; border-left: 5px solid #00ffcc; }
+        .subject-btn:hover { background-color: #555575; }
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 15px;
+            border: 2px solid #3d3d52;
+            border-radius: 6px;
+            background: #1a1a24;
+            color: #fff;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        input[type="text"]:focus { border-color: #ff007f; outline: none; }
+        .hidden { display: none; }
+        .feedback { font-weight: bold; margin-top: 15px; padding: 15px; border-radius: 6px; line-height: 1.5; }
+        .correct { background-color: rgba(46, 204, 113, 0.2); color: #2ecc71; border: 1px solid #2ecc71; }
+        .incorrect { background-color: rgba(231, 76, 60, 0.2); color: #e74c3c; border: 1px solid #e74c3c; }
+        .radio-group { display: flex; flex-direction: column; margin-bottom: 20px; }
+        .radio-group label {
+            background: #2d2d3f;
+            padding: 12px;
+            margin-bottom: 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            border: 1px solid #3d3d52;
+        }
+        .radio-group input { margin-right: 10px; }
+        .image-placeholder {
+            background: #1a1a24;
+            border: 2px dashed #555;
+            padding: 20px;
+            text-align: center;
+            color: #888;
+            margin-bottom: 15px;
+            font-size: 13px;
+            border-radius: 6px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+    <div id="login-screen">
+        <h1>OBJECTIF BAC 2026</h1>
+        <h2>Filière CVPM (Communication Visuelle)</h2>
+        <div class="subtitle">Entre ton prénom pour charger ton profil de révision :</div>
+        <input type="text" id="username" placeholder="Ex: Rafael">
+        <button onclick="login()">Accéder aux QCM & Questions Ouvertes</button>
+    </div>
+
+    <div id="menu-screen" class="hidden">
+        <h2 id="welcome-msg" style="color: #00ffcc;"></h2>
+        <p style="text-align:center; color:#ccc;">Progression globale : 30 questions cibles par matière.</p>
+        <button class="subject-btn" onclick="startQuiz('image')">Histoire de l'Image (Fiches Pro)</button>
+        <button class="subject-btn" onclick="startQuiz('eco')">Économie - Gestion d'Entreprise</button>
+        <button class="subject-btn" onclick="startQuiz('pse')">PSE (Ergonomie & Risques Graphistes)</button>
+        <button class="subject-btn" onclick="startQuiz('francais')">Français (Procédés & Objets d'étude)</button>
+        <button class="subject-btn" onclick="startQuiz('hg_emc')">Histoire-Géo & EMC Pro</button>
+        <button onclick="logout()" style="background-color: #e74c3c; margin-top: 20px;">Changer de compte</button>
+    </div>
+
+    <div id="quiz-screen" class="hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <span id="quiz-title" style="font-weight:bold; color:#ff007f;"></span>
+            <span id="question-number" style="font-size:14px; color:#aaa;">Question 1/30</span>
+        </div>
+        <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+        
+        <div id="image-zone" class="hidden"></div>
+
+        <div id="question-container"></div>
+        <div id="answer-container"></div>
+        
+        <button id="validate-btn" onclick="checkAnswer()">Valider la réponse</button>
+        <button id="next-btn" class="hidden" onclick="nextQuestion()">Passer à la suite</button>
+        <div id="feedback" class="feedback hidden"></div>
+        
+        <button onclick="backToMenu()" style="background-color: #7f8c8d; margin-top: 15px; font-size:13px; padding:8px;">Pause / Retour au menu</button>
+    </div>
+</div>
+
+<script>
+    // --- BASE DE DONNÉES DE COMPLIANCE CVPM / BAC PRO ---
+    const questionsDB = {
+        image: [
+            { type: "qcm", q: "Quel mouvement artistique rejette totalement l'art du passé pour célébrer la vitesse, la machine et le progrès technique, avec Flash comme repère imaginaire ?", options: ["Le Cubisme", "Le Futurisme", "Le Dadaïsme"], a: "Le Futurisme", exp: "Le Futurisme (1909-1916) s'inspire de la vitesse et décompose le mouvement mécanique comme dans les œuvres de Giacomo Balla." },
+            { type: "text", q: "Comment s'appelle le concept inventé par Marcel Duchamp (Dadaïsme) qui consiste à détourner un objet industriel quotidien en œuvre d'art (ex: Fontaine, l'urinoir) ?", keywords: ["ready-made", "readymade", "ready made"], exp: "C'est le 'Ready-made' ! Cela consiste à élever au rang d'œuvre d'art un objet issu du quotidien industriel." },
+            { type: "qcm", q: "Quel mouvement de l'abstraction (première phase) se caractérise par des grilles orthogonales et l'usage exclusif de lignes noires et couleurs primaires (Mondrian) ?", options: ["Le Suprématisme", "Le Néo-plasticisme", "L'Orphisme"], a: "Le Néo-plasticisme", exp: "Le Néo-plasticisme (Piet Mondrian) utilise des formes géométriques élémentaires et des aplats de couleurs primaires. Repère : Spiderman." },
+            { type: "text", q: "Quel célèbre mouvement d'avant-garde allemand (1919-1933) a révolutionné le design, le graphisme moderne et l'architecture en associant l'art libre et l'artisanat ?", keywords: ["bauhaus"], exp: "C'est l'école du Bauhaus ! Elle a posé toutes les bases de la communication visuelle et de la typographie moderne." },
+            { type: "qcm", q: "Quelle technique d'impression majeure du XIXe siècle a permis l'essor des affiches de l'Art Nouveau (formes organiques, biomimétisme, affiches de Toulouse-Lautrec) ?", options: ["La sérigraphie", "La lithographie", "La flexographie"], a: "La lithographie", exp: "La lithographie a permis le développement massif des arts graphiques colorés à la Belle Époque." }
+        ],
+        eco: [
+            { type: "qcm", q: "En tant que graphiste freelance, quel document contractuel obligatoire devez-vous faire signer à votre client AVANT de débuter la création de sa charte graphique ?", options: ["Une facture proforma", "Un devis", "Un bon de livraison"], a: "Un devis", exp: "Le devis signé avec la mention 'Bon pour accord' engage légalement le client sur les prix et les prestations." },
+            { type: "text", q: "Quel organisme officiel français gère et protège le dépôt des marques, des logos et des brevets contre la contrefaçon ?", keywords: ["inpi"], exp: "C'est l'INPI (Institut National de la Propriété Industrielle)." },
+            { type: "qcm", q: "Quel statut juridique de société permet à un graphiste de monter seul son entreprise tout en protégeant son patrimoine personnel via une personne morale ?", options: ["L'EURL (ou SASU)", "L'Entreprise Individuelle classique", "La SNC"], a: "L'EURL (ou SASU)", exp: "L'EURL et la SASU sont des formes unipersonnelles de sociétés qui limitent la responsabilité financière de l'auteur à ses apports." },
+            { type: "text", q: "Comment s'appelle la taxe sur la valeur ajoutée que les entreprises collectent pour le compte de l'État sur chaque prestation graphique ?", keywords: ["tva"], exp: "Il s'agit de la TVA (Taxe sur la Valeur Ajoutée)." }
+        ],
+        pse: [
+            { type: "qcm", q: "Pour un maquettiste ou infographiste en CVPM assis 8 heures par jour devant son écran, quel est le principal risque de santé physique (sigle en 3 lettres) ?", options: ["Les AVC", "Les TMS", "Les rps"], a: "Les TMS", exp: "Les TMS (Troubles Musculo-Squelettiques) touchent les poignets (souris), les cervicales et le dos à cause des mauvaises postures de travail." },
+            { type: "text", q: "Quel document obligatoire dans TOUTE entreprise répertorie l'évaluation de l'ensemble des risques professionnels pour la santé des salariés ?", keywords: ["duer", "document unique"], exp: "C'est le DUER (Document Unique d'Évaluation des Risques)." },
+            { type: "qcm", q: "Quelle est la distance recommandée à maintenir entre vos yeux et votre écran d'ordinateur pour éviter la fatigue visuelle au studio graphique ?", options: ["20 à 30 cm", "50 à 70 cm", "Plus de 1 mètre"], a: "50 à 70 cm", exp: "Une distance de 50 à 70 cm (environ la longueur du bras) limite l'impact de la lumière bleue et la fatigue de l'œil." }
+        ],
+        francais: [
+            { type: "qcm", q: "Dans l'étude des textes au Bac Pro, quel procédé d'écriture consiste à exagérer fortement une réalité pour frapper l'esprit (ex: 'Je meurs de faim devant ma mise en page') ?", options: ["Une métaphore", "Une hyperbole", "Une litote"], a: "Une hyperbole", exp: "L'hyperbole est la figure de l'exagération, très utilisée aussi dans les slogans publicitaires." },
+            { type: "text", q: "Quel type d'argument utilise la notoriété d'un expert, d'un scientifique ou d'un artiste reconnu pour valider une thèse dans un texte ?", keywords: ["autorite", "autorité"], exp: "C'est un argument d'autorité." },
+            { type: "qcm", q: "Dans l'objet d'étude sur le progrès et la technique, comment qualifie-t-on un discours ou un texte qui cherche expressément à convaincre et faire agir le lecteur ?", options: ["Un discours narratif", "Un discours argumentatif", "Un discours descriptif"], a: "Un discours argumentatif", exp: "Le discours argumentatif utilise des arguments et des exemples pour modifier l'opinion du récepteur." }
+        ],
+        hg_emc: [
+            { type: "qcm", q: "Pendant la période de la Guerre Froide (1945-1991), comment qualifiait-on l'organisation géopolitique du monde dominée par les USA et l'URSS ?", options: ["Un monde multipolaire", "Un monde bipolaire", "Un monde unitaire"], a: "Un monde bipolaire", exp: "Le monde était bipolaire car divisé en deux blocs idéologiques et militaires distincts (Est et Ouest)." },
+            { type: "text", q: "Quel principe de la République française assure la séparation des Églises et de l'État ainsi que la neutralité religieuse dans l'espace public ?", keywords: ["laicite", "laïcité"], exp: "C'est la laïcité, régie par la loi historique de 1905." }
+        ]
+    };
+
+    let currentUser = "";
+    let currentSubject = "";
+    let userQueue = [];
+    let currentQuestion = null;
+    let progressCount = 0;
+    const MAX_TARGET = 30; // 30 questions demandées
+
+    // --- LOGIQUE DE L'APPLICATION ---
+    function login() {
+        const nameInput = document.getElementById("username").value.trim().toLowerCase();
+        if (nameInput === "") return alert("Mets ton prénom bg !");
+        currentUser = nameInput;
+        document.getElementById("welcome-msg").innerText = "Session : " + nameInput.charAt(0).toUpperCase() + nameInput.slice(1) + " (CVPM)";
+        switchScreen('login-screen', 'menu-screen');
+    }
+
+    function logout() {
+        currentUser = "";
+        document.getElementById("username").value = "";
+        switchScreen('menu-screen', 'login-screen');
+    }
+
+    function startQuiz(subject) {
+        currentSubject = subject;
+        const titles = { hg_emc: "Histoire-Géo & EMC", eco: "Économie Gestion", pse: "PSE Spécial Pro", francais: "Français Terminale", image: "Histoire de l'Image CVPM" };
+        document.getElementById("quiz-title").innerText = titles[subject];
+        
+        // Chargement de l'état de progression
+        let savedState = localStorage.getItem(`${currentUser}_state_${currentSubject}`);
+        if (savedState) {
+            let parsed = JSON.parse(savedState);
+            progressCount = parsed.progressCount;
+            userQueue = parsed.userQueue;
+        } else {
+            progressCount = 0;
+            // Génération de la pile initiale à partir de notre base de données
+            userQueue = [...questionsDB[subject]];
+            userQueue.sort(() => Math.random() - 0.5); // Mélange
+        }
+        
+        if(progressCount >= MAX_TARGET) {
+            if(confirm("Tu as déjà bouclé tes 30 questions sur cette matière ! Tu veux reset pour re-t'entraîner ?")) {
+                progressCount = 0;
+                userQueue = [...questionsDB[subject]].sort(() => Math.random() - 0.5);
+                saveState();
+            } else {
+                return;
+            }
+        }
+
+        switchScreen('menu-screen', 'quiz-screen');
+        displayQuestion();
+    }
+
+    function displayQuestion() {
+        // Si la file d'attente se vide mais qu'on n'a pas atteint les 30 questions, 
+        // on régénère des questions en mélangeant la base initiale (génération de nouvelles questions)
+        if (userQueue.length === 0) {
+            userQueue = [...questionsDB[currentSubject]].sort(() => Math.random() - 0.5);
+        }
+
+        // Si l'objectif des 30 questions est atteint
+        if (progressCount >= MAX_TARGET) {
+            document.getElementById("question-container").innerHTML = "<h3 style='color:#00ffcc; text-align:center;'>🎉 Objectif 30 questions ATTEINT !<br>Tu gères de fou pour demain.</h3><p style='text-align:center;'>N'hésite pas à passer aux autres matières du menu.</p>";
+            document.getElementById("answer-container").innerHTML = "";
+            document.getElementById("validate-btn").classList.add("hidden");
+            document.getElementById("next-btn").classList.add("hidden");
+            document.getElementById("image-zone").classList.add("hidden");
+            document.getElementById("question-number").innerText = "Fini !";
+            document.getElementById("progress-fill").style.width = "100%";
+            return;
+        }
+
+        currentQuestion = userQueue[0];
+        
+        // Gestion dynamique de l'image (Simulation de visuel de manuel)
+        const imgZone = document.getElementById("image-zone");
+        if (currentSubject === 'image') {
+            imgZone.classList.remove("hidden");
+            imgZone.innerHTML = `<div class="image-placeholder">🖼️ [Glisse ici ton visuel du manuel officiel lié au mouvement : <strong>${currentQuestion.a || 'Mouvement Libre'}</strong>]</div>`;
+        } else {
+            imgZone.classList.add("hidden");
+        }
+
+        document.getElementById("question-number").innerText = `Question ${progressCount + 1}/${MAX_TARGET}`;
+        document.getElementById("progress-fill").style.width = `${(progressCount / MAX_TARGET) * 100}%`;
+        
+        document.getElementById("question-container").innerHTML = `<p style="font-size:16px; font-weight:500;">${currentQuestion.q}</p>`;
+        document.getElementById("feedback").classList.add("hidden");
+        document.getElementById("validate-btn").classList.remove("hidden");
+        document.getElementById("next-btn").classList.add("hidden");
+
+        const answerDiv = document.getElementById("answer-container");
+        if (currentQuestion.type === "qcm") {
+            let html = `<div class="radio-group">`;
+            currentQuestion.options.forEach((opt) => {
+                html += `<label><input type="radio" name="qcm_answer" value="${opt}"> ${opt}</label>`;
+            });
+            html += `</div>`;
+            answerDiv.innerHTML = html;
+        } else {
+            answerDiv.innerHTML = `<input type="text" id="text_answer" placeholder="Rédige ta réponse (analyse automatique des mots-clés)..." autocomplete="off">`;
+        }
+    }
+
+    function checkAnswer() {
+        let isCorrect = false;
+
+        if (currentQuestion.type === "qcm") {
+            const selected = document.querySelector('input[name="qcm_answer"]:checked');
+            if (!selected) return alert("Sélectionne une option genre vrm !");
+            isCorrect = (selected.value === currentQuestion.a);
+        } else {
+            const userAns = document.getElementById("text_answer").value.toLowerCase().trim();
+            if (userAns === "") return alert("Écris ton analyse ou ta réponse !");
+            // Validation approximative intelligente par mots-clés
+            isCorrect = currentQuestion.keywords.some(kw => userAns.includes(kw));
+        }
+
+        const feedbackDiv = document.getElementById("feedback");
+        feedbackDiv.classList.remove("hidden");
+        document.getElementById("validate-btn").classList.add("hidden");
+        document.getElementById("next-btn").classList.remove("hidden");
+
+        if (isCorrect) {
+            feedbackDiv.className = "feedback correct";
+            feedbackDiv.innerHTML = `🔥 Carré ! Bonne réponse.<br><br>${currentQuestion.exp}`;
+            progressCount++;
+            userQueue.shift(); // On enlève la question réussie
+        } else {
+            feedbackDiv.className = "feedback incorrect";
+            feedbackDiv.innerHTML = `❌ Erreur ! Voici ce qu'il fallait mettre :<br><br>${currentQuestion.exp}<br><br><span style="color:#ffcc00;">⚠️ La question est réinjectée au pif dans ta liste pour vérifier que tu as retenu la leçon !</span>`;
+            
+            // Logique de réinjection au pif demandée
+            let failedQ = userQueue.shift(); // On la sort du début
+            if (userQueue.length > 1) {
+                let randomPos = Math.floor(Math.random() * userQueue.length) + 1;
+                userQueue.splice(randomPos, 0, failedQ); // On la replace de façon aléatoire
+            } else {
+                userQueue.push(failedQ);
+            }
+        }
+
+        saveState();
+    }
+
+    function nextQuestion() {
+        displayQuestion();
+    }
+
+    function saveState() {
+        let state = {
+            progressCount: progressCount,
+            userQueue: userQueue
+        };
+        localStorage.setItem(`${currentUser}_state_${currentSubject}`, JSON.stringify(state));
+    }
+
+    function backToMenu() {
+        switchScreen('quiz-screen', 'menu-screen');
+    }
+
+    function switchScreen(hideId, showId) {
+        document.getElementById(hideId).classList.add("hidden");
+        document.getElementById(showId).classList.remove("hidden");
+    }
+</script>
+
+</body>
+</html>
